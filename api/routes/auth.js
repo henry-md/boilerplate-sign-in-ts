@@ -32,7 +32,7 @@ authRouter.post("/sign-up", async (req, res) => {
     });
 
     // Create a session
-    const session = await lucia.createSession(user.id, {});
+    const session = await lucia.createSession(user._id, {});
     const sessionCookie = lucia.createSessionCookie(session.id);
     res.setHeader("Set-Cookie", sessionCookie.serialize());
 
@@ -42,7 +42,7 @@ authRouter.post("/sign-up", async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error(error);
+    res.status(500).json({ success: false, message: "Internal server error" });
   }
 });
 
@@ -67,7 +67,7 @@ authRouter.post("/sign-in", async (req, res) => {
     }
 
     // Create a session
-    const session = await lucia.createSession(user.id, {});
+    const session = await lucia.createSession(user._id, {});
     const sessionCookie = lucia.createSessionCookie(session.id);
     res.setHeader("Set-Cookie", sessionCookie.serialize(), {
       append: true,
@@ -79,7 +79,7 @@ authRouter.post("/sign-in", async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error(error);
+    res.status(500).json({ success: false, message: "Internal server error" });
   }
 });
 
@@ -110,26 +110,11 @@ authRouter.post("/sign-out", async (req, res) => {
 });
 
 authRouter.get("/validate-session", async (req, res) => {
-  const cookie = req.header("Cookie") ?? "";
-  const sessionId = lucia.readSessionCookie(cookie);
-  if (!sessionId) {
-    return res.json(
-      {
-        success: false,
-        message: "No session found",
-      },
-      401
-    );
-  }
-  const session = await lucia.validateSession(sessionId);
-  if (!session) {
-    return res.json(
-      {
-        success: false,
-        message: "Invalid session",
-      },
-      401
-    );
+  if (!req.session) {
+    return res.status(401).json({
+      success: false,
+      message: "Missing or invalid session",
+    });
   }
 
   return res.json({
